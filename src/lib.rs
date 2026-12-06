@@ -101,7 +101,7 @@ impl Default for AccessControlPolicy {
 }
 
 /// Access control manager
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct AccessControlManager {
     /// Policies
     policies: HashMap<String, AccessControlPolicy>,
@@ -113,34 +113,23 @@ pub struct AccessControlManager {
     total_entries: u32,
 }
 
-impl Default for AccessControlManager {
-    fn default() -> Self {
-        Self {
-            policies: HashMap::new(),
-            resource_entries: HashMap::new(),
-            total_policies: 0,
-            total_entries: 0,
-        }
-    }
-}
-
 /// Check if entry matches subject (standalone function)
-fn matches_entry_standalone(entry: &AccessControlEntry, subject: &str, subject_type: &SubjectType) -> bool {
+fn matches_entry_standalone(
+    entry: &AccessControlEntry,
+    subject: &str,
+    subject_type: &SubjectType,
+) -> bool {
     // Check subject type
     if entry.subject_type != *subject_type {
         return false;
     }
-    
+
     // Check subject match
     match subject_type {
         SubjectType::Everyone => true,
         SubjectType::User => entry.subject == subject,
-        SubjectType::Group => {
-            entry.subject == subject
-        }
-        SubjectType::Role => {
-            entry.subject == subject
-        }
+        SubjectType::Group => entry.subject == subject,
+        SubjectType::Role => entry.subject == subject,
     }
 }
 
@@ -149,14 +138,14 @@ impl AccessControlManager {
     pub fn new() -> Self {
         Self::default()
     }
-    
+
     /// Initialize with default policies
     pub fn initialize(&mut self) {
         // Add default policy
         let default_policy = AccessControlPolicy::default();
         self.add_policy(default_policy);
     }
-    
+
     /// Add access control policy
     pub fn add_policy(&mut self, policy: AccessControlPolicy) -> String {
         let id = policy.id.clone();
@@ -164,7 +153,7 @@ impl AccessControlManager {
         self.total_policies += 1;
         id
     }
-    
+
     /// Remove policy
     pub fn remove_policy(&mut self, policy_id: &str) -> bool {
         if self.policies.remove(policy_id).is_some() {
@@ -174,22 +163,22 @@ impl AccessControlManager {
             false
         }
     }
-    
+
     /// Get policy
     pub fn get_policy(&self, policy_id: &str) -> Option<&AccessControlPolicy> {
         self.policies.get(policy_id)
     }
-    
+
     /// Get policy mutably
     pub fn get_policy_mut(&mut self, policy_id: &str) -> Option<&mut AccessControlPolicy> {
         self.policies.get_mut(policy_id)
     }
-    
+
     /// Get all policies
     pub fn get_all_policies(&self) -> Vec<&AccessControlPolicy> {
         self.policies.values().collect()
     }
-    
+
     /// Add access control entry to policy
     pub fn add_entry_to_policy(&mut self, policy_id: &str, entry: AccessControlEntry) -> bool {
         if let Some(policy) = self.policies.get_mut(policy_id) {
@@ -200,7 +189,7 @@ impl AccessControlManager {
             false
         }
     }
-    
+
     /// Remove entry from policy
     pub fn remove_entry_from_policy(&mut self, policy_id: &str, entry_id: &str) -> bool {
         if let Some(policy) = self.policies.get_mut(policy_id) {
@@ -212,77 +201,100 @@ impl AccessControlManager {
         }
         false
     }
-    
+
     /// Add resource access control entry
     pub fn add_resource_entry(&mut self, resource_id: &str, entry: AccessControlEntry) -> bool {
-        let entries = self.resource_entries.entry(resource_id.to_string()).or_insert_with(Vec::new);
+        let entries = self
+            .resource_entries
+            .entry(resource_id.to_string())
+            .or_default();
         entries.push(entry);
         self.total_entries += 1;
         true
     }
-    
+
     /// Get resource access control entries
     pub fn get_resource_entries(&self, resource_id: &str) -> Vec<&AccessControlEntry> {
-        self.resource_entries.get(resource_id)
+        self.resource_entries
+            .get(resource_id)
             .map(|entries| entries.iter().collect())
             .unwrap_or_default()
     }
-    
+
     /// Check access permission
-    pub fn check_access(&self, resource_id: &str, subject: &str, subject_type: &SubjectType, permission: &Permission) -> bool {
+    pub fn check_access(
+        &self,
+        resource_id: &str,
+        subject: &str,
+        subject_type: &SubjectType,
+        permission: &Permission,
+    ) -> bool {
         // Check resource-specific entries first - deny entries take precedence
         if let Some(entries) = self.resource_entries.get(resource_id) {
             // First check for deny entries
             for entry in entries {
-                if matches_entry_standalone(entry, subject, subject_type) && entry.deny && entry.permissions.contains(permission) {
+                if matches_entry_standalone(entry, subject, subject_type)
+                    && entry.deny
+                    && entry.permissions.contains(permission)
+                {
                     return false;
                 }
             }
             // Then check for allow entries
             for entry in entries {
-                if matches_entry_standalone(entry, subject, subject_type) && !entry.deny && entry.permissions.contains(permission) {
+                if matches_entry_standalone(entry, subject, subject_type)
+                    && !entry.deny
+                    && entry.permissions.contains(permission)
+                {
                     return true;
                 }
             }
             // If resource has entries but none match, deny access
             return false;
         }
-        
+
         // Check policy entries - deny entries take precedence
         for policy in self.policies.values() {
             if !policy.enabled {
                 continue;
             }
-            
+
             // First check for deny entries
             for entry in &policy.entries {
-                if matches_entry_standalone(entry, subject, subject_type) && entry.deny && entry.permissions.contains(permission) {
+                if matches_entry_standalone(entry, subject, subject_type)
+                    && entry.deny
+                    && entry.permissions.contains(permission)
+                {
                     return false;
                 }
             }
             // Then check for allow entries
             for entry in &policy.entries {
-                if matches_entry_standalone(entry, subject, subject_type) && !entry.deny && entry.permissions.contains(permission) {
+                if matches_entry_standalone(entry, subject, subject_type)
+                    && !entry.deny
+                    && entry.permissions.contains(permission)
+                {
                     return true;
                 }
             }
-            
+
             // Check default permissions only if no explicit entries exist
             if policy.entries.is_empty() && policy.default_permissions.contains(permission) {
                 return true;
             }
         }
-        
+
         false
     }
-    
-    /// Check if entry matches subject
-    fn matches_entry(&self, entry: &AccessControlEntry, subject: &str, subject_type: &SubjectType) -> bool {
-        matches_entry_standalone(entry, subject, subject_type)
-    }
-    
+
     /// Grant permission
-    pub fn grant_permission(&mut self, resource_id: &str, subject: &str, subject_type: SubjectType, permission: Permission) -> bool {
+    pub fn grant_permission(
+        &mut self,
+        resource_id: &str,
+        subject: &str,
+        subject_type: SubjectType,
+        permission: Permission,
+    ) -> bool {
         let entry = AccessControlEntry {
             id: format!("{}-{}", resource_id, subject),
             subject: subject.to_string(),
@@ -294,9 +306,15 @@ impl AccessControlManager {
         };
         self.add_resource_entry(resource_id, entry)
     }
-    
+
     /// Deny permission
-    pub fn deny_permission(&mut self, resource_id: &str, subject: &str, subject_type: SubjectType, permission: Permission) -> bool {
+    pub fn deny_permission(
+        &mut self,
+        resource_id: &str,
+        subject: &str,
+        subject_type: SubjectType,
+        permission: Permission,
+    ) -> bool {
         let entry = AccessControlEntry {
             id: format!("{}-{}-deny", resource_id, subject),
             subject: subject.to_string(),
@@ -308,14 +326,22 @@ impl AccessControlManager {
         };
         self.add_resource_entry(resource_id, entry)
     }
-    
+
     /// Revoke permission
-    pub fn revoke_permission(&mut self, resource_id: &str, subject: &str, subject_type: &SubjectType, permission: &Permission) -> bool {
+    pub fn revoke_permission(
+        &mut self,
+        resource_id: &str,
+        subject: &str,
+        subject_type: &SubjectType,
+        permission: &Permission,
+    ) -> bool {
         // Remove matching entries
         if let Some(entries) = self.resource_entries.get_mut(resource_id) {
             let mut to_remove = vec![];
             for (i, entry) in entries.iter().enumerate() {
-                if matches_entry_standalone(entry, subject, subject_type) && entry.permissions.contains(permission) {
+                if matches_entry_standalone(entry, subject, subject_type)
+                    && entry.permissions.contains(permission)
+                {
                     to_remove.push(i);
                 }
             }
@@ -327,13 +353,13 @@ impl AccessControlManager {
         }
         false
     }
-    
+
     /// Get access control statistics
     pub fn get_statistics(&self) -> AccessControlStatistics {
         let mut user_entries = 0;
         let mut group_entries = 0;
         let mut role_entries = 0;
-        
+
         // Count policy entries
         for policy in self.policies.values() {
             for entry in &policy.entries {
@@ -345,7 +371,7 @@ impl AccessControlManager {
                 }
             }
         }
-        
+
         // Count resource entries
         for entries in self.resource_entries.values() {
             for entry in entries {
@@ -357,30 +383,30 @@ impl AccessControlManager {
                 }
             }
         }
-        
+
         AccessControlStatistics {
             total_policies: self.total_policies,
             total_entries: self.total_entries,
             resource_entries: self.resource_entries.len() as u32,
-            enabled_policies: self.policies.values()
-                .filter(|p| p.enabled)
-                .count() as u32,
+            enabled_policies: self.policies.values().filter(|p| p.enabled).count() as u32,
             user_entries,
             group_entries,
             role_entries,
         }
     }
-    
+
     /// Export access control data
     pub fn export_data(&self) -> AccessControlExport {
         AccessControlExport {
             policies: self.policies.values().cloned().collect(),
-            resource_entries: self.resource_entries.iter()
+            resource_entries: self
+                .resource_entries
+                .iter()
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect(),
         }
     }
-    
+
     /// Import access control data
     pub fn import_data(&mut self, export: AccessControlExport) {
         for policy in export.policies {
@@ -390,7 +416,9 @@ impl AccessControlManager {
             self.resource_entries.insert(resource_id, entries);
         }
         self.total_policies = self.policies.len() as u32;
-        self.total_entries = self.resource_entries.values()
+        self.total_entries = self
+            .resource_entries
+            .values()
             .map(|v| v.len())
             .sum::<usize>() as u32;
     }
@@ -427,7 +455,7 @@ pub struct AccessControlExport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_access_control_policy_creation() {
         let policy = AccessControlPolicy::default();
@@ -435,12 +463,12 @@ mod tests {
         assert!(policy.enabled);
         assert_eq!(policy.access_type, AccessControlType::Discretionary);
     }
-    
+
     #[test]
     fn test_add_policy() {
         let mut manager = AccessControlManager::new();
         manager.initialize();
-        
+
         let policy = AccessControlPolicy {
             id: "test".into(),
             name: "Test Policy".into(),
@@ -450,18 +478,18 @@ mod tests {
             entries: vec![],
             enabled: true,
         };
-        
+
         manager.add_policy(policy);
-        
+
         assert_eq!(manager.get_all_policies().len(), 2);
         assert!(manager.get_policy("test").is_some());
     }
-    
+
     #[test]
     fn test_add_entry_to_policy() {
         let mut manager = AccessControlManager::new();
         manager.initialize();
-        
+
         let entry = AccessControlEntry {
             id: "entry1".into(),
             subject: "user1".into(),
@@ -471,16 +499,16 @@ mod tests {
             inherit: false,
             deny: false,
         };
-        
+
         assert!(manager.add_entry_to_policy("default", entry));
         assert_eq!(manager.get_policy("default").unwrap().entries.len(), 1);
     }
-    
+
     #[test]
     fn test_resource_entries() {
         let mut manager = AccessControlManager::new();
         manager.initialize();
-        
+
         let entry = AccessControlEntry {
             id: "entry1".into(),
             subject: "user1".into(),
@@ -490,55 +518,60 @@ mod tests {
             inherit: false,
             deny: false,
         };
-        
+
         assert!(manager.add_resource_entry("resource1", entry));
         assert_eq!(manager.get_resource_entries("resource1").len(), 1);
     }
-    
+
     #[test]
     fn test_check_access() {
         let mut manager = AccessControlManager::new();
         manager.initialize();
-        
+
         // Grant read permission
         manager.grant_permission("resource1", "user1", SubjectType::User, Permission::Read);
-        
+
         // Check access
         assert!(manager.check_access("resource1", "user1", &SubjectType::User, &Permission::Read));
-        assert!(!manager.check_access("resource1", "user1", &SubjectType::User, &Permission::Write));
+        assert!(!manager.check_access(
+            "resource1",
+            "user1",
+            &SubjectType::User,
+            &Permission::Write
+        ));
         assert!(!manager.check_access("resource1", "user2", &SubjectType::User, &Permission::Read));
     }
-    
+
     #[test]
     fn test_deny_permission() {
         let mut manager = AccessControlManager::new();
         manager.initialize();
-        
+
         // Grant then deny
         manager.grant_permission("resource1", "user1", SubjectType::User, Permission::Read);
         manager.deny_permission("resource1", "user1", SubjectType::User, Permission::Read);
-        
+
         // Should be denied
         assert!(!manager.check_access("resource1", "user1", &SubjectType::User, &Permission::Read));
     }
-    
+
     #[test]
     fn test_revoke_permission() {
         let mut manager = AccessControlManager::new();
         manager.initialize();
-        
+
         // Grant permission
         manager.grant_permission("resource1", "user1", SubjectType::User, Permission::Read);
         assert!(manager.check_access("resource1", "user1", &SubjectType::User, &Permission::Read));
-        
+
         // Revoke permission
         manager.revoke_permission("resource1", "user1", &SubjectType::User, &Permission::Read);
         assert!(!manager.check_access("resource1", "user1", &SubjectType::User, &Permission::Read));
     }
-    
+
     #[test]
     fn test_subject_types() {
-        let subject_types = vec![
+        let subject_types = [
             SubjectType::User,
             SubjectType::Group,
             SubjectType::Role,
@@ -546,10 +579,10 @@ mod tests {
         ];
         assert_eq!(subject_types.len(), 4);
     }
-    
+
     #[test]
     fn test_access_control_types() {
-        let types = vec![
+        let types = [
             AccessControlType::Resource,
             AccessControlType::Role,
             AccessControlType::Attribute,
@@ -558,10 +591,10 @@ mod tests {
         ];
         assert_eq!(types.len(), 5);
     }
-    
+
     #[test]
     fn test_permissions() {
-        let permissions = vec![
+        let permissions = [
             Permission::Read,
             Permission::Write,
             Permission::Execute,
@@ -570,32 +603,32 @@ mod tests {
         ];
         assert_eq!(permissions.len(), 5);
     }
-    
+
     #[test]
     fn test_statistics() {
         let mut manager = AccessControlManager::new();
         manager.initialize();
-        
+
         manager.grant_permission("resource1", "user1", SubjectType::User, Permission::Read);
         manager.grant_permission("resource1", "user2", SubjectType::User, Permission::Write);
-        
+
         let stats = manager.get_statistics();
         assert_eq!(stats.total_policies, 1);
         assert!(stats.total_entries > 0);
         assert!(stats.user_entries > 0);
     }
-    
+
     #[test]
     fn test_export_import() {
         let mut manager = AccessControlManager::new();
         manager.initialize();
         manager.grant_permission("resource1", "user1", SubjectType::User, Permission::Read);
-        
+
         let export = manager.export_data();
-        
+
         let mut manager2 = AccessControlManager::new();
         manager2.import_data(export);
-        
+
         assert!(manager2.check_access("resource1", "user1", &SubjectType::User, &Permission::Read));
     }
 }
