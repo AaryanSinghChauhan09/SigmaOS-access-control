@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 /// Access control type
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum AccessControlType {
     /// Resource-based access control
     Resource,
@@ -21,7 +21,7 @@ pub enum AccessControlType {
 }
 
 /// Permission type
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Permission {
     /// Read permission
     Read,
@@ -36,7 +36,7 @@ pub enum Permission {
 }
 
 /// Access control entry
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AccessControlEntry {
     /// Entry ID
     pub id: String,
@@ -55,7 +55,7 @@ pub struct AccessControlEntry {
 }
 
 /// Subject type
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum SubjectType {
     /// User
     User,
@@ -68,7 +68,7 @@ pub enum SubjectType {
 }
 
 /// Access control policy
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AccessControlPolicy {
     /// Policy ID
     pub id: String,
@@ -101,7 +101,7 @@ impl Default for AccessControlPolicy {
 }
 
 /// Access control manager
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct AccessControlManager {
     /// Policies
     policies: HashMap<String, AccessControlPolicy>,
@@ -422,10 +422,27 @@ impl AccessControlManager {
             .map(|v| v.len())
             .sum::<usize>() as u32;
     }
+
+    /// Persist manager state as JSON.
+    pub fn save_to(&self, path: &std::path::Path) -> anyhow::Result<()> {
+        let json = serde_json::to_string_pretty(&self.export_data())?;
+        std::fs::write(path, json)?;
+        Ok(())
+    }
+
+    /// Load manager state from JSON written by `save_to`.
+    pub fn load_from(&mut self, path: &std::path::Path) -> anyhow::Result<bool> {
+        if !path.exists() {
+            return Ok(false);
+        }
+        let export: AccessControlExport = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+        self.import_data(export);
+        Ok(true)
+    }
 }
 
 /// Access control statistics
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AccessControlStatistics {
     /// Total policies
     pub total_policies: u32,
@@ -444,7 +461,7 @@ pub struct AccessControlStatistics {
 }
 
 /// Access control export data
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AccessControlExport {
     /// Policies
     pub policies: Vec<AccessControlPolicy>,
