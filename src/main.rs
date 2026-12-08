@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! sigmaos-access-control — ACL/policy manager CLI.
 //!
 //! Usage:

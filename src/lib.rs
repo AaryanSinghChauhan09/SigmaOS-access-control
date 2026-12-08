@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-access-control — comprehensive access control component.
 //!
 //! Provides access control functionality for resources, including
