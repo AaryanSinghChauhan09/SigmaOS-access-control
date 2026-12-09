@@ -3,7 +3,7 @@ name = "SigmaOS-access-control"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "This repository is currently a minimal no_std component scaffold. Its library exposes a Component value with the fixed name SigmaOS-access-control."
+description = "Provides access control functionality for resources, including permissions, roles, policies, and access control lists (ACLs)."
 upstream = []
 
 [contract]
