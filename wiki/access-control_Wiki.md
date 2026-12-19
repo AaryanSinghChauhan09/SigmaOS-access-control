@@ -1,47 +1,33 @@
 # SigmaOS-access-control Component Wiki
 
-## Overview
-SigmaOS-access-control provides component for the SigmaOS operating system. It demonstrates the subsystem and integration within the SigmaOS ecosystem, following the principles of clear abstraction and deterministic initialization.
+Provides access control functionality for resources, including permissions, roles, policies, and access control lists (ACLs)
 
-## Principles
-- **Single Responsibility**: Each component has a single well-defined purpose
-- **SigmaOS-access-control Abstraction**: Clear abstraction over the component's APIs and functionality
-- **Fail-Fast on SigmaOS-access-control Initialization Errors**: Fail-fast principle for initialization errors
-- **Deterministic SigmaOS-access-control Setup**: Deterministic initialization and configuration
-- **Clear Abstraction Over SigmaOS-access-control APIs**: Well-defined, clear APIs
-- **Composition over Inheritance for SigmaOS-access-control extensions**: Use composition patterns for extensions
+## Component contract
 
-## Architecture
-SigmaOS-access-control follows a SigmaOS-access-control pattern:
-- **SigmaOS-access-control Core**: Provides SigmaOS-access-control support, SigmaOS-access-control management, and SigmaOS-access-control tracking
-- **Management**: Supports SigmaOS-access-control management, SigmaOS-access-control configuration, and SigmaOS-access-control lifecycle
-- **Tracking**: Supports SigmaOS-access-control status, SigmaOS-access-control tracking, and SigmaOS-access-control lifecycle
-- **Error Handling**: Fail-fast on invalid SigmaOS-access-control configurations or unsupported SigmaOS-access-control types
+- **Provides:** component
+- **Depends on:** SigmaOS-system
+- **Maturity:** Implemented
+- **Language:** rust
 
-## API
-The component provides the following public APIs:
-- Manage a SigmaOS-access-control by given configuration
-- Register a SigmaOS-access-control by given name
-- Get SigmaOS-access-control status and SigmaOS-access-control availability
-- Track SigmaOS-access-control management and SigmaOS-access-control tracking
-- Error types for SigmaOS-access-control failure scenarios or unsupported SigmaOS-access-control types
+## Engineering principles
 
-## Test Structure (Arrange-Act-ASSERT)
-All tests follow the AAA pattern:
-1. **Arrange**: Set up test environment with specific SigmaOS-access-control configuration
-2. **Act**: Execute the code under test (SigmaOS-access-control init, SigmaOS-access-control management)
-3. **Assert**: Verify the expected SigmaOS-access-control results
+SigmaOS components follow fleet-wide rules: single responsibility,
+fail-fast errors, secure defaults, SOLID/GRASP, DRY/KISS/YAGNI,
+AAA + FIRST testing, SigmaOS identity only, GPL-3.0-or-later, and
+`#![forbid(unsafe_code)]` outside kernel/driver modules.
 
-## Development
-- Follows best practices with clear abstraction boundaries
-- SigmaOS-access-control initialization is best-effort; gracefully degrades on unsupported configurations
-- Comprehensive error types for all SigmaOS-access-control failure scenarios
-- Unit tests provided for SigmaOS-access-control management and configuration
-- Integration tests for full SigmaOS-access-control system with actual SigmaOS-access-control integration
+## Development & verification
 
-## TODO
-- Add support for additional SigmaOS-access-control types
-- Expand SigmaOS-access-control capabilities (SigmaOS-access-control features, SigmaOS-access-control configurations, SigmaOS-access-control tracking)
-- Add lifecycle features (SigmaOS-access-control tracking, SigmaOS-access-control lifecycle, SigmaOS-access-control propagation)
-- Create integration tests with actual SigmaOS-access-control systems and SigmaOS-access-control integration
-- Implement SigmaOS-access-control persistence and SigmaOS-access-control state management
+- Run the build/test/lint gates documented in `AGENTS.md` and `README.md`
+  before committing (e.g. `cargo build`, `cargo test`,
+  `cargo clippy -- -D warnings`, `cargo fmt --check` for Rust crates).
+- Agents must read `.agents/skills/sigmaos-access-control-maintenance/SKILL.md` before changing code, tests, manifests, or docs.
+
+## See Also
+
+- [Home](Home.md)
+- [SigmaOS connector](https://github.com/AaryanSinghChauhan09/SigmaOS) — fleet registry and hub
+
+---
+
+*This page summarizes registry metadata; implementation status is established from the component repository's source, CI, and release evidence.*
