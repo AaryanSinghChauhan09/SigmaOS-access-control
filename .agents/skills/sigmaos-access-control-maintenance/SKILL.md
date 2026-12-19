@@ -1,6 +1,6 @@
 ---
 name: sigmaos-access-control-maintenance
-description: Maintain SigmaOS-access-control (system): Provides access control functionality for resources, including permissions, roles, policies, and access control lists (ACLs).
+description: "Maintain SigmaOS-access-control (system): Provides access control functionality for resources, including permissions, roles, policies, and access control lists (ACLs)."
 ---
 
 # SigmaOS-access-control Maintenance & Parity Skill
