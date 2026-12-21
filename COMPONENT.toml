@@ -7,7 +7,7 @@ description = "Provides access control functionality for resources, including pe
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-access-control"]
 depends_on = ["SigmaOS-system"]
 
 [maturity]
