@@ -4,7 +4,7 @@ Provides access control functionality for resources, including permissions, role
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-access-control`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
