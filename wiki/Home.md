@@ -4,7 +4,7 @@ This repository is currently a minimal no_std component scaffold. Its library ex
 
 ## Overview
 
-`SigmaOS-access-control` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-access-control` — Provides access control functionality for resources, including permissions, roles, policies, and access control lists (ACLs). It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
