@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** This repository is currently a minimal no_std component scaffold. Its library exposes a Component value with the fixed name SigmaOS-access-control.
+- **Description:** Provides access control functionality for resources, including permissions, roles, policies, and access control lists (ACLs).
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-access-control` · Version `0.1.0` · Kind `configurator` · Category `System Services`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
